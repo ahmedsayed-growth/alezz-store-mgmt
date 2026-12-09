@@ -194,7 +194,7 @@
       <div class="sep">أو</div><button class="btn ghost" data-act="showReg">إنشاء حساب جديد (يحتاج اعتماد أحمد)</button>`.__raw;
   }
   SM.showAuth = showAuth;
-  SM.act.showReg = () => { $('#authbox').innerHTML = html`<h2>حساب جديد</h2><form data-form="register" class="fgrid1"><label>الاسم الظاهر<input name="n" required autofocus></label><label>اسم المستخدم (بدون مسافات)<input name="u" required pattern="[A-Za-z0-9._\\-]{3,}" autocomplete="username"></label><label>كلمة المرور (6 أحرف على الأقل)<input name="p" type="password" minlength="6" required autocomplete="new-password"></label><button class="btn primary">إنشاء الحساب</button></form><button class="btn ghost" data-act="showLogin">لدي حساب</button>`.__raw; };
+  SM.act.showReg = () => { $('#authbox').innerHTML = html`<h2>حساب جديد</h2><form data-form="register" class="fgrid1"><label>الاسم الظاهر<input name="n" required autofocus></label><label>اسم المستخدم أو البريد (بدون مسافات)<input name="u" required pattern="[A-Za-z0-9._@+\\-]{3,}" title="حروف إنجليزية وأرقام و . _ - @ فقط، بدون مسافات" autocomplete="username"></label><label>كلمة المرور (6 أحرف على الأقل)<input name="p" type="password" minlength="6" required autocomplete="new-password"></label><button class="btn primary">إنشاء الحساب</button></form><button class="btn ghost" data-act="showLogin">لدي حساب</button>`.__raw; };
   SM.act.showLogin = () => showAuth();
   SM.forms.login = async (f) => { const v = new FormData(f); const s = await run(() => S.be.signIn(v.get('u'), v.get('p'))); if (s) enter(s); };
   SM.forms.register = async (f) => { const v = new FormData(f); const s = await run(() => S.be.signUp(v.get('u'), v.get('p'), v.get('n'))); if (s) enter(s); };

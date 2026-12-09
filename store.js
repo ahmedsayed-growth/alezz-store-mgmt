@@ -73,8 +73,10 @@
     'row-level security': 'غير مسموح بهذا الإجراء بصلاحيتك الحالية.',
     'only the owner can change roles': 'تغيير الأدوار للمالك فقط.',
     'owner cannot change his own role': 'لا يمكن للمالك تغيير دوره بنفسه.',
-    'Invalid login credentials': 'اسم المستخدم أو كلمة المرور غير صحيحة.',
-    'User already registered': 'اسم المستخدم مسجَّل مسبقًا.',
+    'Invalid login credentials': 'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
+    'valid email required': 'أدخل بريدًا إلكترونيًا صحيحًا (مثال: name@company.com).',
+    'Email not confirmed': 'البريد غير مؤكَّد. تواصل مع أحمد.',
+    'User already registered': 'هذا البريد مسجَّل مسبقًا. جرّب تسجيل الدخول.',
     'Failed to fetch': 'تعذّر الاتصال بالخادم. تحقق من الإنترنت.',
   };
   const arErr = (e) => { const m = (e && (e.message || e.error_description || e)) + ''; for (const k in AR_ERR) if (m.includes(k)) return AR_ERR[k]; return m; };
@@ -473,7 +475,7 @@
       }
       return () => (this.listeners = this.listeners.filter((f) => f !== cb));
     }
-    email(u) { u = u.trim().toLowerCase(); return u.includes('@') ? u : u + '@users.alezz-oud.com'; }
+    email(u) { u = (u || '').trim().toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(u)) throw new Error('valid email required'); return u; }
     async init() {
       const { data } = await this.sb.auth.getSession(); if (!data.session) return null; return this._profile(data.session.user);
     }

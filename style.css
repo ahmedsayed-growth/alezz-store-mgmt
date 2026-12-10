@@ -110,7 +110,7 @@ h2{font-size:24px;font-weight:800}
 body{min-height:100vh}
 /* background stack */
 #bgfx{position:fixed;inset:0;z-index:-1;overflow:hidden;background:#0d1011}
-#bgfx .bgimg{position:absolute;inset:-4%;background:#0d1011 url(bg.jpg) center/cover no-repeat;transform:scale(1.04);animation:bgdrift 48s ease-in-out infinite alternate;will-change:transform}
+#bgfx .bgimg{position:absolute;inset:-4%;background:#0d1011 url(bg.jpg) center 18%/cover no-repeat;transform:scale(1.04);animation:bgdrift 48s ease-in-out infinite alternate;will-change:transform}
 #bgfx .bgveil{position:absolute;inset:0;background:linear-gradient(180deg,rgba(236,240,238,var(--veil-a,.80)),rgba(236,240,238,var(--veil-b,.60)) 45%,rgba(230,236,233,var(--veil-c,.78)))}
 #bgfx .blob{position:absolute;width:46vmax;height:46vmax;border-radius:50%;filter:blur(70px);opacity:.30;will-change:transform}
 #bgfx .b1{background:radial-gradient(circle,#d8b15c,transparent 65%);top:-18vmax;inset-inline-end:-12vmax;animation:blob1 26s ease-in-out infinite alternate}
@@ -192,3 +192,24 @@ body.boot aside#side #nav a{animation:navin .55s var(--ease) both;animation-dela
 .pad{padding:14px}.kgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
 .nrow{display:flex;gap:12px;align-items:flex-start;padding:11px 14px;border-bottom:1px solid rgba(0,0,0,.06);cursor:pointer}.nrow.new{background:rgba(184,137,47,.10);border-inline-start:3px solid var(--gold)}
 .nic{font-size:18px}.nnote{font-size:13px;margin-top:2px;white-space:pre-wrap}.grow{flex:1}
+
+/* ===== v8: group poster as the background (bg.jpg = HERSH ALEZZ Ops Room) ===== */
+:root{--veil-a:.72;--veil-b:.58;--veil-c:.72}
+#auth::before{background:linear-gradient(160deg,rgba(13,16,17,.30),rgba(13,32,28,.46))}
+
+/* ===== v8: documents & contracts archive ===== */
+.selbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#fdf6df;border:1px solid #ecd9a0;border-radius:10px;padding:6px 10px;margin-bottom:8px}
+table.docs td{vertical-align:top}.doclink{color:inherit;text-decoration:none}.doclink:hover{text-decoration:underline}.nowrap{white-space:nowrap}.urlc a{word-break:break-all}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}.btnchip{background:#f4efe1}.btnchip:hover{background:#ecdcae}
+.chatbox{max-height:56vh;min-height:160px;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:8px 2px}
+.msg{max-width:92%;border-radius:12px;padding:8px 12px;line-height:1.7}.msg.u{align-self:flex-start;background:#17120a;color:#fff6dc}
+.msg.a{align-self:stretch;background:rgba(255,255,255,.96);border:1px solid #e6dfc8}.msg .mode{font-size:12px;color:#7a7360;margin-bottom:4px}
+.msg.a.ai{border-color:#cfe6d6}.msg p{margin:.3em 0}.msg ul{margin:.3em 0;padding-inline-start:20px}.msg h5{margin:.7em 0 .2em}
+.msg .tq{margin:2px 0;font-size:13px;border-inline-start:3px solid #e2c77c;padding-inline-start:8px}
+.srcs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;padding-top:6px;border-top:1px dashed #e6dfc8}
+.src{border:1px solid #d9cfae;background:#fffaf0;border-radius:8px;padding:2px 9px;font-size:12.5px;cursor:pointer}.src:hover{background:#f8e9bb}
+.askrow{display:flex;gap:8px;margin-top:8px}.askrow input{flex:1;min-width:0}
+.docmodal h4{margin:14px 0 6px}.docmodal .dmeta,.docmodal .dact{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.docmodal textarea{width:100%}.snip{background:#fffaf0;border:1px solid #ecdfae;border-radius:10px;padding:12px;white-space:pre-wrap;line-height:1.9;max-height:50vh;overflow:auto}
+.snip mark{background:#ffe27a;padding:0 2px;border-radius:3px}
+.upform input[type=text],.upform input:not([type]){min-width:150px}.btn.bad{background:#c8553d;color:#fff;border-color:#a8412b}

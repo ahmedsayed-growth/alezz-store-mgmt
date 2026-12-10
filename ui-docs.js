@@ -213,7 +213,7 @@
     const all = D.list || [], f = files();
     const exp = all.filter((d) => { const n = daysTo(d.expiry_date); return n != null && n <= 90; }).length, rev = f.filter((d) => d.review_status === 'new').length, ocr = f.filter((d) => d.text_status === 'needs_ocr').length;
     const tabs = [['archive', '📁 الأرشيف'], ['links', '🔗 الروابط والمراجع'], ['ask', '🤖 اسأل الأرشيف'], ['log', '🧾 السجل']];
-    return html`<div class="phead"><div><h2>العقود والمستندات</h2><p class="muted">أرشيف خاص بك وحدك: ارفع العقود والملاحق والعروض، افتحها بنقرة، اطلب ريفيو، وابحث في بنودها أو اسأل الوكيل.</p></div><div class="ph"><button class="btn primary" data-act="docUpload">⬆ رفع ملفات</button><button class="btn" data-act="docLinkAdd">🔗 رابط / مرجع</button></div></div>
+    return html`<div class="phead"><div><h2>العقود والمستندات</h2><p class="muted">أرشيف خاص بك وحدك: ارفع العقود والملاحق والعروض، افتحها بنقرة، اطلب ريفيو، وابحث في بنودها أو اسأل الوكيل.</p></div><div class="ph"><label class="btn primary" for="docFileIn" style="cursor:pointer">⬆ رفع ملفات</label><input type="file" id="docFileIn" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.md,.png,.jpg,.jpeg,.pptx,.html" data-change="docFiles" data-nosnap style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none"><button class="btn" data-act="docLinkAdd">🔗 رابط / مرجع</button></div></div>
       ${D.err ? html`<div class="card bad">تعذّر تحميل الأرشيف: ${D.err}<br><small>إن كانت هذه أول مرة: شغّل schema_v7.sql و storage_docs.sql في Supabase.</small></div>` : ''}
       <div class="kgrid">${U.kcard('المستندات', f.length, 'ملفات مخزّنة')}${U.kcard('الروابط والمراجع', links().length, 'روابط ومراجع')}${U.kcard('بانتظار الريفيو', rev, rev ? 'لم تُراجع بعد' : 'الكل مُراجَع', { cls: rev ? 'sc-y' : 'sc-g' })}${U.kcard('تنتهي ≤ 90 يوم', exp, exp ? 'راجع التجديد' : '—', { cls: exp ? 'sc-r' : 'sc-g' })}${U.kcard('ممسوحة بلا نص', ocr, ocr ? 'تحتاج OCR للبحث' : '—', { cls: ocr ? 'sc-y' : 'sc-g' })}</div>
       <div class="tabs">${tabs.map((t) => html`<button class="tab ${D.tab === t[0] ? 'on' : ''}" data-act="docTab" data-v="${t[0]}">${t[1]}</button>`)}</div>
@@ -274,6 +274,7 @@
 
   /* upload */
   let pending = [];
+  C.docFiles = (el) => { const fs = Array.from(el.files || []); el.value = ''; prepare(fs); };
   A.docUpload = () => { const i = document.createElement('input'); i.type = 'file'; i.multiple = true; i.accept = '.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.md,.png,.jpg,.jpeg,.pptx,.html'; i.id = 'docFileInput'; i.style.display = 'none'; i.onchange = () => { prepare(Array.from(i.files)); i.remove(); }; document.body.appendChild(i); i.click(); };
   async function prepare(fs) {
     if (!fs.length) return; openModal('قراءة الملفات…', html`<p id="prepMsg">جارٍ قراءة ${fs.length} ملف واستخراج نصوصها…</p>`);

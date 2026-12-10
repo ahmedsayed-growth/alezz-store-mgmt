@@ -171,3 +171,24 @@ body.boot aside#side #nav a{animation:navin .55s var(--ease) both;animation-dela
 @media (max-width:900px){#bgfx .blob{display:none}.kcard:hover,.tcard:hover{transform:none}}
 .authcard .logoimg{display:block;width:min(260px,70%);height:auto;margin:0 auto 10px}
 .brand .bmark{font-size:28px}
+
+/* ===== v7: people pages, presence, inbox ===== */
+.pplgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin-bottom:16px}
+.pplcard{cursor:pointer;display:flex;flex-direction:column;gap:10px;transition:transform .35s var(--ease),box-shadow .35s var(--ease)}
+.pplcard:hover,.pplcard:focus-visible{transform:translateY(-3px);box-shadow:0 14px 34px rgba(60,45,10,.16);outline:none}
+.pplcard .ph{display:flex;align-items:center;gap:10px}.pplcard .pstat{font-size:13px;color:#4a4332}
+.pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.pgrid div{background:rgba(184,137,47,.08);border-radius:10px;padding:8px 4px}.pgrid b{display:block;font-size:17px}.pgrid small{color:#7a6f57;font-size:11px}
+.pact{display:flex;gap:8px;flex-wrap:wrap}
+.pdot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#b9b29c;margin-inline-end:6px;vertical-align:middle}
+.pdot.ok{background:#2e9b5a;box-shadow:0 0 0 0 rgba(46,155,90,.6);animation:pulse 2s infinite}.pdot.warn{background:#d49a1d}.pdot.bad{background:#c0392b}
+@keyframes pulse{70%{box-shadow:0 0 0 8px rgba(46,155,90,0)}100%{box-shadow:0 0 0 0 rgba(46,155,90,0)}}
+@media (prefers-reduced-motion:reduce){.pdot.ok{animation:none}.pplcard{transition:none}}
+.sumline{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 12px}
+.inl{display:flex;align-items:center;gap:6px;font-size:13px}.muted.sm,p.sm{font-size:12px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px}
+.tab{border:0;background:rgba(255,255,255,.55);padding:7px 14px;border-radius:999px;cursor:pointer;font:inherit;color:#4a4332}.tab.on{background:var(--gold);color:#fff}
+.prow{border-bottom:1px solid rgba(0,0,0,.06)}.ownact{display:flex;gap:6px;padding:0 14px 10px;flex-wrap:wrap}
+.pad{padding:14px}.kgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
+.nrow{display:flex;gap:12px;align-items:flex-start;padding:11px 14px;border-bottom:1px solid rgba(0,0,0,.06);cursor:pointer}.nrow.new{background:rgba(184,137,47,.10);border-inline-start:3px solid var(--gold)}
+.nic{font-size:18px}.nnote{font-size:13px;margin-top:2px;white-space:pre-wrap}.grow{flex:1}

@@ -46,6 +46,10 @@
     ['noon', 'فاتورة الشحنة الأخيرة من سلاسة', 'blocker', 'waiting', null, 0, 0, 'معلّق'],
   ];
   const AR_ERR = {
+    'email already used': 'هذا البريد مسجّل لشخص آخر بالفعل.',
+    'not a roster person': 'هذا الشخص سجّل حسابه بالفعل، عدّل بياناته من «الفريق والصلاحيات».',
+    'nothing to link': 'لا يوجد حساب بانتظار الاعتماد يمكن ربطه.',
+    'only the owner': 'هذا الإجراء للمالك فقط.',
     'output required': 'اكتب المُخرَج (نصًا أو رابطًا) أو أرفق ملفًا قبل التسليم.',
     'reason required': 'اكتب سبب التعطيل.',
     'note required': 'اكتب ملاحظة الإرجاع (ما المطلوب تعديله).',
@@ -115,6 +119,7 @@
         profiles: all ? s.profiles : s.profiles.filter((p) => p.id === me.id || ['owner', 'manager'].includes(p.role)), templates: all ? s.templates : s.templates.filter((t) => t.assignee === me.id), settings: s.settings,
         tasks, events: s.events.filter((e) => all || e.subject_id === me.id || e.user_id === me.id),
         presence: all ? s.presence : s.presence.filter((p) => p.user_id === me.id),
+        presDay: (all ? (s.presDay || []) : (s.presDay || []).filter((p) => p.user_id === me.id)),
         attachments: s.attachments.filter((a) => ids.has(a.task_id)).map((a) => ({ ...a, dataUrl: undefined })),
         outbox: ['owner', 'manager'].includes(rl) ? s.outbox : [],
         ack: all ? s.ack : s.ack.filter((a) => a.user_id === me.id),
@@ -197,6 +202,35 @@
       this.persist(); this.emit();
     }
     async ping(taskId) { const me = this.s.meId; let p = this.s.presence.find((x) => x.user_id === me); if (!p) this.s.presence.push((p = { user_id: me })); p.last_seen = this.nowIso(); p.current_task = taskId || null; this.persist(); }
+    async heartbeat(visible, taskId) {
+      await this.ping(taskId); const me = this.s.meId, d = K.todayStr(), now = Date.now(); this.s.presDay = this.s.presDay || [];
+      let r = this.s.presDay.find((x) => x.user_id === me && x.day === d);
+      if (!r) { r = { user_id: me, day: d, first_seen: this.nowIso(), last_seen: this.nowIso(), active_seconds: 0, idle_seconds: 0, sessions: 1, last_logout: null }; this.s.presDay.push(r); }
+      else { const gap = (now - new Date(r.last_seen).getTime()) / 1000; if (gap <= 150) { if (visible) r.active_seconds += Math.round(gap); else r.idle_seconds += Math.round(gap); } else if (gap > 900) r.sessions++; r.last_seen = this.nowIso(); r.last_logout = null; }
+      this.persist();
+    }
+    async markLogout() { const me = this.s.meId, r = (this.s.presDay || []).find((x) => x.user_id === me && x.day === K.todayStr()); if (r) { r.last_logout = this.nowIso(); this.persist(); } }
+    async rosterAdd(o) {
+      this._need(['owner']); const e = (o.email || '').trim().toLowerCase();
+      if (e && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e)) throw new Error('valid email required');
+      if (e && this.s.profiles.some((p) => (p.email || '').toLowerCase() === e)) throw new Error('email already used');
+      const p = { id: uuid(), full_name: (o.name || '').trim(), email: e || null, contact_email: e, job_title: o.job || '', role: o.role || 'employee', active: true, scored: o.scored !== false, mp_access: !!o.mp, claimed: false, invited_role: o.role || 'employee' };
+      this.s.profiles.push(p); this.persist(); this.emit(); return p.id;
+    }
+    async rosterUpdate(id, o) {
+      this._need(['owner']); const p = this.s.profiles.find((x) => x.id === id && x.claimed === false); if (!p) throw new Error('not a roster person');
+      const e = (o.email || '').trim().toLowerCase(); if (e && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e)) throw new Error('valid email required');
+      if (e && this.s.profiles.some((x) => x.id !== id && (x.email || '').toLowerCase() === e)) throw new Error('email already used');
+      if (o.name) p.full_name = o.name.trim(); p.email = e || null; if (o.job !== undefined) p.job_title = o.job; this.persist(); this.emit();
+    }
+    async claimRoster(rosterId, accountId) {
+      this._need(['owner']); const ro = this.s.profiles.find((x) => x.id === rosterId && x.claimed === false), ac = this.s.profiles.find((x) => x.id === accountId && x.role === 'pending');
+      if (!ro || !ac) throw new Error('nothing to link'); const s = this.s;
+      s.profiles = s.profiles.filter((x) => x.id !== accountId);
+      const swap = (o, k) => { if (o[k] === rosterId) o[k] = accountId; };
+      s.tasks.forEach((t) => ['assignee', 'requested_by', 'closed_by'].forEach((k) => swap(t, k))); s.templates.forEach((t) => swap(t, 'assignee')); s.events.forEach((e) => ['subject_id', 'user_id'].forEach((k) => swap(e, k))); (s.ack || []).forEach((a) => swap(a, 'user_id'));
+      Object.assign(ro, { id: accountId, claimed: true, invited_role: ro.role, role: 'pending', email: ac.email }); this.persist(); this.emit();
+    }
     async generateToday() {
       const today = K.dayOf(this.nowIso()); if (K.isOff(today, this.s.settings.off_days)) return 0; let n = 0;
       for (const tp of this.s.templates) {
@@ -489,11 +523,11 @@
       if (error) throw error; if (!data.session) throw new Error('تم إنشاء الحساب لكن تأكيد البريد مفعّل في Supabase — أوقفه (Confirm email = OFF).');
       return this._profile(data.user);
     }
-    async signOut() { await this.sb.auth.signOut(); }
+    async signOut() { try { await this.sb.rpc('sm_mark_logout'); } catch (e) {} await this.sb.auth.signOut(); }
     async _all(q) { const out = []; for (let from = 0; ; from += 1000) { const { data, error } = await q().range(from, from + 999); if (error) throw error; out.push(...data); if (data.length < 1000) break; } return out; }
     async loadAll(fromDay) {
       const sb = this.sb; const open = '(open,in_progress,blocked,submitted,returned)';
-      const [profiles, templates, settingsRows, presence, tasks, events, attachments, outbox, ack, audit, mpItems, mpUpdates, mpTrack, mpFiles] = await Promise.all([
+      const [profiles, templates, settingsRows, presence, tasks, events, attachments, outbox, ack, audit, mpItems, mpUpdates, mpTrack, mpFiles, presDay] = await Promise.all([
         this._all(() => sb.from('sm_profiles').select('*').order('created_at')),
         this._all(() => sb.from('sm_templates').select('*').order('sort')),
         this._all(() => sb.from('sm_settings').select('*')),
@@ -508,9 +542,10 @@
         this._all(() => sb.from('sm_mp_updates').select('*').order('created_at', { ascending: false }).limit(500)).catch(() => []),
         this._all(() => sb.from('sm_mp_track').select('*').order('period', { ascending: false }).order('platform')).catch(() => []),
         this._all(() => sb.from('sm_mp_files').select('*').order('created_at')).catch(() => []),
+        this._all(() => sb.from('sm_presence_day').select('*').gte('day', fromDay).order('day')).catch(() => []),
       ]);
       const settings = {}; settingsRows.forEach((r) => (settings[r.key] = r.value));
-      return { profiles, templates, settings, presence, tasks, events, attachments, outbox, ack, audit, mpItems, mpUpdates, mpTrack, mpFiles };
+      return { profiles, templates, settings, presence, presDay, tasks, events, attachments, outbox, ack, audit, mpItems, mpUpdates, mpTrack, mpFiles };
     }
     async createTask(t) {
       const row = { kind: 'request', title: t.title, description: t.description || '', category: t.category || 'أخرى', priority: t.priority || 'normal', assignee: t.assignee, due_date: t.due_date || K.todayStr(), due_time: t.due_time || null, est_minutes: t.est_minutes || null, weight: t.weight || 1, needs_review: t.needs_review !== false };
@@ -523,6 +558,11 @@
     async checkin(kind, note) { const { error } = await this.sb.rpc('sm_checkin', { p_kind: kind, p_note: note || '' }); if (error) throw error; }
     async eod(note, html) { const { error } = await this.sb.rpc('sm_eod', { p_note: note, p_html: html || null }); if (error) throw error; }
     async ping(taskId) { await this.sb.rpc('sm_ping', { p_task: taskId || null }); }
+    async heartbeat(visible, taskId) { const { error } = await this.sb.rpc('sm_heartbeat', { p_visible: !!visible, p_task: taskId || null }); if (error) throw error; }
+    async markLogout() { await this.sb.rpc('sm_mark_logout'); }
+    async rosterAdd(o) { const { data, error } = await this.sb.rpc('sm_roster_add', { p_name: o.name, p_email: o.email || null, p_job: o.job || '', p_role: o.role || 'employee', p_scored: o.scored !== false, p_mp: !!o.mp }); if (error) throw error; return data; }
+    async rosterUpdate(id, o) { const { error } = await this.sb.rpc('sm_roster_update', { p_id: id, p_name: o.name || '', p_email: o.email || null, p_job: o.job || '' }); if (error) throw error; }
+    async claimRoster(rosterId, accountId) { const { error } = await this.sb.rpc('sm_claim_roster', { p_roster: rosterId, p_account: accountId }); if (error) throw error; }
     async generateToday() { const { data, error } = await this.sb.rpc('sm_generate_today'); if (error) throw error; return data; }
     async rollover() { const { data, error } = await this.sb.rpc('sm_rollover'); if (error) throw error; return data; }
     async saveTemplate(t) { const row = { ...t }; if (!row.id) delete row.id; const { error } = await this.sb.from('sm_templates').upsert(row); if (error) throw error; }

@@ -53,6 +53,7 @@
   U.group = group;
   const order = (a, b) => (b.rollover_count - a.rollover_count) || ((a.due_time || '99') < (b.due_time || '99') ? -1 : 1);
   const doneToday = (t) => K.dayOf(t.done_at) === T0() || K.dayOf(t.closed_at) === T0();
+  Object.assign(U, { order, doneToday });
 
   /* ---------- employee: my day ---------- */
   P.myday = () => {

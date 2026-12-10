@@ -74,6 +74,7 @@
     const fn = SM.pages[S.route] || SM.pages.dash;
     try { page.innerHTML = fn().__raw; } catch (e) { console.error(e); page.innerHTML = '<div class="card">حدث خطأ أثناء عرض الصفحة: ' + esc(e.message) + '</div>'; }
     restore(snap); window.scrollTo(0, sc); renderChrome(); if (S.drawer) renderDrawer();
+    if (SM.afterRender) try { SM.afterRender(); } catch (e) { console.error(e); }
   }
   SM.render = render;
 
@@ -86,9 +87,10 @@
     const mpPend = S.d && S.d.mpItems ? S.d.mpItems.filter((x) => x.approval === 'pending').length : 0;
     if (S.role === 'employee' && S.me.scored === false) return [['mp', '🛒', 'مساحة الأسواق']];
     if (S.role === 'employee') return [['myday', '🗓', 'يومي'], ['duties', '🎯', 'اختصاصي', unans], ...(S.me.mp_access ? [['mp', '🛒', 'الأسواق (متابعة مكوك)'], ['trk', '🧮', 'التتبع والمطابقة', trkOpen]] : []), ['myreq', '📥', 'طلباتي'], ['eod', '📝', 'نهاية اليوم'], ['mykpi', '📊', S.me.scored === false ? 'نشاطي' : 'أدائي'], ['mylog', '🕒', 'سجلي الزمني']];
-    const base = [['dash', '🏠', 'لوحة القيادة'], ['board', '✅', 'مهام اليوم'], ['req', '📥', 'الطلبات'], ['review', '🔎', 'المراجعة', pend], ['roll', '🔁', 'المرحَّلات'], ['kpi', '📊', 'الأداء والمؤشرات'], ['mon', '🛰', 'مراقب KPI'], ['mp', '🛒', 'الأسواق (مكوك)', mpPend], ['trk', '🧮', 'التتبع والمطابقة', trkOpen], ['ack', '🎯', 'الاختصاصات', ackPend], ['tl', '🕒', 'السجل الزمني'], ['audit', '🧾', 'سجل التدقيق']];
+    const base = [['dash', '🏠', 'لوحة القيادة'], ['people', '👤', 'الأشخاص والحضور'], ['board', '✅', 'مهام اليوم'], ['req', '📥', 'الطلبات'], ['review', '🔎', 'المراجعة', pend], ['roll', '🔁', 'المرحَّلات'], ['kpi', '📊', 'الأداء والمؤشرات'], ['mon', '🛰', 'مراقب KPI'], ['mp', '🛒', 'الأسواق (مكوك)', mpPend], ['trk', '🧮', 'التتبع والمطابقة', trkOpen], ['ack', '🎯', 'الاختصاصات', ackPend], ['tl', '🕒', 'السجل الزمني'], ['audit', '🧾', 'سجل التدقيق']];
     if (S.role === 'viewer') return base.filter((x) => !['review'].includes(x[0]));
-    return [...base, ['tpl', '🗂', 'قائمة المهام اليومية'], ['mail', '✉️', 'البريد'], ['team', '👥', 'الفريق والصلاحيات'], ['set', '⚙️', 'الإعدادات']];
+    const unread = SM.unread ? SM.unread() : 0;
+    return [...base.slice(0, 1), ['inbox', '🔔', 'الإشعارات', unread], ...base.slice(1), ['tpl', '🗂', 'قائمة المهام اليومية'], ...(S.role === 'owner' && SM.pages.docs ? [['docs', '📁', 'العقود والمستندات']] : []), ['mail', '✉️', 'البريد'], ['team', '👥', 'الفريق والصلاحيات'], ['set', '⚙️', 'الإعدادات']];
   }
   function renderChrome() {
     const items = navItems();
@@ -111,6 +113,8 @@
     const def = agency ? 'mp' : emp ? 'myday' : 'dash';
     if (agency) return r === 'mp' ? r : def;
     if (emp) return own.concat(S.me.mp_access ? ['mp', 'trk'] : []).includes(r) ? r : def;
+    if (r === 'docs' && S.role !== 'owner') return def;
+    if (r === 'inbox' && S.role === 'viewer') return def;
     return own.includes(r) ? def : r;
   }
   function go(r) { r = guardRoute(r); S.route = r; if (location.hash !== '#/' + r) history.replaceState(null, '', '#/' + r); document.body.classList.remove('navopen'); render(); window.scrollTo(0, 0); }
@@ -152,9 +156,9 @@
   function startLoops() {
     S.be.subscribe(() => load(false));
     setInterval(() => { if (document.hidden) return; const d = K.todayStr(); load(d !== S.day); }, 30000);
-    const ping = () => { if (S.role === 'employee' || isMgr()) { const cur = S.d && S.d.tasks.find((t) => t.assignee === S.me.id && t.status === 'in_progress'); S.be.ping(cur ? cur.id : null).catch(() => {}); } };
-    ping(); setInterval(() => { if (!document.hidden) ping(); }, 60000);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) { load(K.todayStr() !== S.day); ping(); } });
+    const ping = () => { if (S.role === 'employee' || isMgr()) { const cur = S.d && S.d.tasks.find((t) => t.assignee === S.me.id && t.status === 'in_progress'); (S.be.heartbeat ? S.be.heartbeat(!document.hidden, cur ? cur.id : null) : S.be.ping(cur ? cur.id : null)).catch(() => {}); } };
+    ping(); setInterval(ping, 60000);
+    document.addEventListener('visibilitychange', () => { ping(); if (!document.hidden) load(K.todayStr() !== S.day); });
   }
 
   async function enter(session) {
